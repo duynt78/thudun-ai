@@ -59,6 +59,14 @@ function shrinkImage(file, max = 1280, q = 0.85) {
     img.src = url;
   });
 }
+/* Truy cập bằng bàn phím: phần tử bấm được (data-act) không phải nút/link thì gắn role=button + tabindex, Enter/Space để bấm */
+function a11yActs(root = document) {
+  root.querySelectorAll?.('[data-act]:not(button):not(a):not(input):not(select):not(textarea):not([role])').forEach((el) => { el.setAttribute('role', 'button'); el.tabIndex = 0; });
+}
+new MutationObserver((ms) => { for (const m of ms) m.addedNodes.forEach((n) => { if (n.nodeType === 1) { if (n.matches?.('[data-act]')) a11yActs(n.parentNode || n); a11yActs(n); } }); }).observe(document.documentElement, { childList: true, subtree: true });
+document.addEventListener('keydown', (e) => {
+  if ((e.key === 'Enter' || e.key === ' ') && e.target?.getAttribute?.('role') === 'button' && e.target.dataset.act) { e.preventDefault(); e.target.click(); }
+});
 function bindActs(root, handlers) {
   root.addEventListener('click', (e) => {
     const el = e.target.closest('[data-act]');

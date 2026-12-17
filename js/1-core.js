@@ -137,7 +137,7 @@ const PROVIDERS = {
   auto: { name: 'Tự động', desc: 'Máy chủ nếu đã cấu hình biến môi trường, nếu không thì Puter miễn phí.', kind: 'auto' },
   server: { name: 'Máy chủ (Vercel env)', desc: 'Dùng LLM_BASE_URL / LLM_API_KEY / LLM_MODEL đặt trên Vercel. Khóa không lộ ra trình duyệt.', kind: 'proxy', p: 'server' },
   puter: { name: 'Puter — miễn phí', desc: 'Không cần khóa. Đăng nhập Puter (có tài khoản tạm). Có hạn mức theo tháng.', kind: 'puter', model: 'gpt-5.4-nano', models: ['gpt-5.4-nano', 'gpt-5.5', 'claude-sonnet-4-6', 'claude-sonnet-5', 'gemini-3-flash-preview', 'gemini-3.1-flash-lite', 'deepseek-chat'] },
-  pollinations: { name: 'Pollinations — miễn phí', desc: 'Không cần khóa, chạy qua máy chủ. Có thể chậm hoặc quá tải.', kind: 'proxy', p: 'pollinations', model: 'openai', models: ['openai', 'openai-fast', 'mistral', 'deepseek', 'qwen-coder'] },
+  pollinations: { name: 'Pollinations', desc: 'Không khóa: chỉ 1 câu trả lời mỗi 45 giây (quá chậm cho agent). Có khóa miễn phí từ enter.pollinations.ai thì dùng thoải mái hơn.', kind: 'proxy', p: 'pollinations', model: 'openai-fast', models: ['openai-fast', 'openai', 'mistral', 'deepseek', 'qwen-coder'], keyUrl: 'https://enter.pollinations.ai', keyOptional: true },
   openrouter: { name: 'OpenRouter', desc: '300+ model, có model miễn phí (đuôi :free).', kind: 'proxy', p: 'openai', base: 'https://openrouter.ai/api/v1', model: 'nousresearch/hermes-4-70b', keyUrl: 'https://openrouter.ai/keys' },
   nous: { name: 'Nous Portal', desc: 'Model Hermes của Nous Research.', kind: 'proxy', p: 'openai', base: 'https://inference-api.nousresearch.com/v1', model: 'Hermes-4-70B', keyUrl: 'https://portal.nousresearch.com' },
   openai: { name: 'OpenAI', desc: 'GPT qua API chính thức.', kind: 'proxy', p: 'openai', base: 'https://api.openai.com/v1', model: 'gpt-5-mini', keyUrl: 'https://platform.openai.com/api-keys' },
@@ -405,7 +405,7 @@ async function rawCall(a, { msgs, sendTools, onDelta, signal, maxTokens, tempera
     Object.assign(body, { provider: a.P.p, model: a.model, baseUrl: a.base });
     if (a.key) headers['x-llm-key'] = a.key;
     if (S.password) headers['x-access-password'] = S.password;
-    if (a.P.keyUrl && !a.key) throw new LLMError(`Chưa nhập API key cho ${a.P.name}. Vào mục Mô hình để nhập khóa.`, 400);
+    if (a.P.keyUrl && !a.P.keyOptional && !a.key) throw new LLMError(`Chưa nhập API key cho ${a.P.name}. Vào mục Mô hình để nhập khóa.`, 400);
     if (a.id === 'custom' && !a.base) throw new LLMError('Chưa nhập Base URL cho nguồn Tuỳ chỉnh.', 400);
   }
   const resp = await fetch(url, { method: 'POST', headers, body: JSON.stringify(body), signal });
