@@ -2,7 +2,7 @@
 // Một tệp xử lý mọi đường /api/*: chat (proxy LLM), search, fetch, telegram, tg-setup, notify, models, health.
 // Dựa trên ý tưởng của Hermes Agent (Nous Research, MIT). Không cần cài gói npm nào.
 
-const VERSION = '1.0.0';
+const VERSION = '1.0.1';
 const env = (k, d = '') => (process.env[k] ?? d).toString().trim();
 const UA = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36';
 
@@ -123,7 +123,8 @@ async function callLLM({ kind, base, key, model, body, stream, signal }) {
     if (!r.ok) return { ok: false, status: r.status, text: t };
     try { return { ok: true, json: fromAnthropic(JSON.parse(t)) }; } catch { return { ok: false, status: 502, text: t }; }
   }
-  const url = kind === 'pollinations' ? 'https://text.pollinations.ai/openai' : `${base}/chat/completions`;
+  // Pollinations: có khóa → API mới gen.pollinations.ai (chạy song song, không giới hạn mạng); không khóa → API Classic (1 lượt/lần).
+  const url = kind === 'pollinations' ? (key ? 'https://gen.pollinations.ai/v1/chat/completions' : 'https://text.pollinations.ai/openai') : `${base}/chat/completions`;
   const payload = { model, messages: body.messages };
   if (Array.isArray(body.tools) && body.tools.length) { payload.tools = body.tools; if (body.tool_choice) payload.tool_choice = body.tool_choice; }
   if (typeof body.temperature === 'number') payload.temperature = body.temperature;
@@ -148,7 +149,7 @@ function resolveProvider(request, body) {
     if (!passwordOk(request, body)) return { error: 'Sai hoặc thiếu mật khẩu truy cập (ACCESS_PASSWORD). Nhập trong mục Mô hình.', status: 401 };
     return { kind: s.kind, base: s.base, key: s.key, model: body.model || s.model };
   }
-  if (p === 'pollinations') return { kind: 'pollinations', base: '', key: request.headers.get('x-llm-key') || '', model: body.model || 'openai' };
+  if (p === 'pollinations') return { kind: 'pollinations', base: '', key: (request.headers.get('x-llm-key') || '').trim(), model: body.model || 'openai' };
   const key = request.headers.get('x-llm-key') || '';
   if (p === 'anthropic') {
     if (!key) return { error: 'Thiếu API key Anthropic.', status: 400 };
@@ -194,7 +195,7 @@ async function routeModels(request) {
       const j = await r.json();
       return json({ ok: r.ok, models: (j.data || []).map((m) => m.id) });
     }
-    const url = prov.kind === 'pollinations' ? 'https://text.pollinations.ai/models' : `${prov.base}/models`;
+    const url = prov.kind === 'pollinations' ? (prov.key ? 'https://gen.pollinations.ai/v1/models' : 'https://text.pollinations.ai/models') : `${prov.base}/models`;
     const r = await fetch(url, { headers: prov.key ? { authorization: `Bearer ${prov.key}` } : {}, signal: AbortSignal.timeout(15000) });
     const j = await r.json();
     const arr = Array.isArray(j) ? j : j.data || j.models || [];
