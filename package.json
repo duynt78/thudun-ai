@@ -1,0 +1,8 @@
+{
+  "name": "thudun-ai",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "THUDUN-AI — web app agent AI tự cải thiện, dựa trên Hermes Agent (Nous Research, MIT)",
+  "engines": { "node": ">=20" }
+}
